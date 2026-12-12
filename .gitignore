@@ -1,0 +1,8 @@
+node_modules/
+.DS_Store
+*.log
+
+# Colab page dumps and network captures (contain account data)
+*.har
+/dump.html
+/tom.html
