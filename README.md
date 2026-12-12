@@ -1,10 +1,10 @@
 <div align="center">
 
-# colab-gpu
+# yotsubagpu
 
 **Stop babysitting Google Colab.**
 
-A userscript that keeps trying for the GPU you want, disconnects when your run is done,<br>
+An unofficial Google Colab userscript that keeps trying for the GPU you want, disconnects when your run is done,<br>
 and imports notebooks without losing your session.
 
 <img src="docs/toolbar.png" alt="Colab toolbar with the GPU retry, Auto-off and Import buttons next to Connect">
@@ -64,7 +64,7 @@ Appends or replaces cells from a local `.ipynb` while your runtime, GPU and vari
 ## Installation
 
 1. Install [Tampermonkey](https://www.tampermonkey.net/).
-2. Open [colab-gpu.user.js](https://raw.githubusercontent.com/sotsuba/colab-gpu/main/colab-gpu.user.js) and click **Install**. Updates are automatic.
+2. Open [yotsubagpu.user.js](https://raw.githubusercontent.com/sotsuba/yotsubagpu/main/yotsubagpu.user.js) and click **Install**. Updates are automatic.
 3. Reload your Colab notebook. The buttons appear to the left of **Connect**.
 
 ## Notifications
@@ -77,8 +77,16 @@ Get notified when a GPU is ready, a run finishes or fails, or Colab needs your a
 ## Development
 
 ```sh
-node --test tests/colab-gpu.test.js
+node --test tests/yotsubagpu.test.js
 ```
+
+## Disclaimer
+
+This is an unofficial, personal project. It is not affiliated with, endorsed by or sponsored by Google. Google Colab is a product of Google LLC.
+
+- It automates clicks in the Colab page. It does not give you extra quota, bypass usage limits or solve CAPTCHAs, and it cannot guarantee a GPU.
+- Google has not approved this tool. Automated retries may conflict with Colab's rules or trigger its abuse detection, which could limit your access or your account. Read the [Colab FAQ](https://research.google.com/colaboratory/faq.html) and [Terms of Service](https://research.google.com/colaboratory/tos_v6.html), and use it at your own risk.
+- It can fail or stop working when Colab changes. You are responsible for your data and compute units, so save your work and check that the runtime is really off.
 
 ## License
 

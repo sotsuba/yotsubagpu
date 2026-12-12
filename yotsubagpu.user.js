@@ -1,13 +1,13 @@
 // ==UserScript==
-// @name         colab-gpu
+// @name         yotsubagpu
 // @namespace    ear1
-// @version      2.30
+// @version      2.31
 // @description  Pure-DOM Colab GPU helper: Discord or desktop notifications for GPU claims (flags downgrade/CPU fallback) & human checks, optional polite GPU retry with Change-runtime-type recovery & High-RAM preservation, and optional idle auto-disconnect to save compute units.
 // @license      MIT
-// @homepageURL  https://github.com/sotsuba/colab-gpu
-// @supportURL   https://github.com/sotsuba/colab-gpu/issues
-// @updateURL    https://raw.githubusercontent.com/sotsuba/colab-gpu/main/colab-gpu.user.js
-// @downloadURL  https://raw.githubusercontent.com/sotsuba/colab-gpu/main/colab-gpu.user.js
+// @homepageURL  https://github.com/sotsuba/yotsubagpu
+// @supportURL   https://github.com/sotsuba/yotsubagpu/issues
+// @updateURL    https://raw.githubusercontent.com/sotsuba/yotsubagpu/main/yotsubagpu.user.js
+// @downloadURL  https://raw.githubusercontent.com/sotsuba/yotsubagpu/main/yotsubagpu.user.js
 // @match        https://colab.research.google.com/*
 // @noframes
 // @grant        GM_xmlhttpRequest
@@ -74,15 +74,15 @@
   const TITLE_PREFIX_RE = /^(?:\[(?:Retry|Idle|Auto-off)[^\]]*\]\s*)+/;
   const STATS_KEY = 'gpuStatsLog';
   const STATS_MAX_EVENTS = 5000;
-  const STATS_PANEL_ID = 'colab-gpu-stats-panel';
+  const STATS_PANEL_ID = 'yotsubagpu-stats-panel';
   const STATS_RANGES = [['24h', 864e5], ['7d', 7 * 864e5], ['30d', 30 * 864e5], ['All', 0]];
   // Colab copies/pastes cells as an nbformat cell array under this MIME type on the
   // copy/paste DOM events, so scripted ClipboardEvents can move cells without the system clipboard.
   const IPYNB_MIME = 'application/ipynb';
   const CELL_SELECTOR = '.notebook-cell[id^="cell-"]';
-  const REPLACE_PANEL_ID = 'colab-gpu-replace-panel';
+  const REPLACE_PANEL_ID = 'yotsubagpu-replace-panel';
   const REPLACE_BACKUP_KEY = 'replaceBackup';
-  const TOOLBAR_HOST_ID = 'colab-gpu-toolbar';
+  const TOOLBAR_HOST_ID = 'yotsubagpu-toolbar';
   const TOOLBAR_SYNC_MS = 1000;           // countdown refresh; also re-mounts if Colab re-renders its toolbar
   const TOAST_MS = 5000;
 
@@ -222,7 +222,7 @@
       `Auto-off: ${idleInfo}`,
       `Desktop notifications: ${desktopNotificationsOn() ? 'ON' : 'OFF'} | Webhook: ${GM_getValue('webhook', '') ? 'set' : 'NOT SET'} | Mention: ${GM_getValue('mention', '') || 'none'}`,
     ].join('\n');
-    console.info('[colab-gpu]', msg, { dom, activeGpu, pendingClaim, lastRequestedGpu, targets, cfg, retryState });
+    console.info('[yotsubagpu]', msg, { dom, activeGpu, pendingClaim, lastRequestedGpu, targets, cfg, retryState });
     alert(msg);
   });
 
@@ -521,7 +521,7 @@
         data: JSON.stringify(payload),
         onload: (res) => {
           if (res.status === 400 && allowFallback && payload.components) {
-            console.warn('[colab-gpu] webhook rejected components (HTTP 400), retrying without components:', res.responseText);
+            console.warn('[yotsubagpu] webhook rejected components (HTTP 400), retrying without components:', res.responseText);
             const fbEmbed = Object.assign({}, payload.embeds ? payload.embeds[0] : { color: NOTIFY_COLORS.blue });
             fbEmbed.description = [fbEmbed.description, `[Open notebook](<${location.href}>)`].filter(Boolean).join('\n');
             const fallback = Object.assign({}, payload, { embeds: [fbEmbed] });
@@ -529,10 +529,10 @@
             post(url, fallback, false);
             return;
           }
-          if (res.status >= 400) console.warn('[colab-gpu] webhook HTTP', res.status, res.responseText);
+          if (res.status >= 400) console.warn('[yotsubagpu] webhook HTTP', res.status, res.responseText);
           else onOk(res);
         },
-        onerror: (e) => console.warn('[colab-gpu] webhook failed', e),
+        onerror: (e) => console.warn('[yotsubagpu] webhook failed', e),
       });
     };
     post(body.components ? buildWebhookUrl(url) : url, body, true);
@@ -605,7 +605,7 @@
       if (log.length > STATS_MAX_EVENTS) log.splice(0, log.length - STATS_MAX_EVENTS);
       GM_setValue(STATS_KEY, log);
     } catch (err) {
-      console.warn('[colab-gpu] stats record failed', err);
+      console.warn('[yotsubagpu] stats record failed', err);
     }
   }
 
@@ -843,7 +843,7 @@
     h('div', { style: `display:flex;gap:6px;margin-top:14px;align-items:center;color:${C.dim};font-size:11px;` },
       h('div', { style: 'flex:1;' }, `${events.length} events stored (max ${STATS_MAX_EVENTS}) · this browser profile only`),
       btn('Export CSV', () => {
-        downloadText(statsToCsv(events), `colab-gpu-stats-${new Date().toISOString().slice(0, 10)}.csv`, 'text/csv');
+        downloadText(statsToCsv(events), `yotsubagpu-stats-${new Date().toISOString().slice(0, 10)}.csv`, 'text/csv');
       }),
       btn('Send to Discord', () => sendStatsToDiscord(rangeKey)),
       btn('Clear', () => {
@@ -1590,7 +1590,7 @@
         setTextIfChanged(toast, '');
       }
     } catch (err) {
-      console.warn('[colab-gpu] toolbar error:', err);
+      console.warn('[yotsubagpu] toolbar error:', err);
     }
   }
 
@@ -2586,7 +2586,7 @@
       };
       ensureTitleObserver();
       applyTabTitle();
-      console.info('[colab-gpu] resumed polite GPU retry after reload', retryState);
+      console.info('[yotsubagpu] resumed polite GPU retry after reload', retryState);
     } catch {}
   }
 
@@ -2651,7 +2651,7 @@
     ensureTitleObserver();
     applyTabTitle();
     const targets = getTargetGpus();
-    console.info('[colab-gpu] polite retry started', retryState, targets);
+    console.info('[yotsubagpu] polite retry started', retryState, targets);
     showToast(`GPU retry on: ${targets.join(', ') || 'any GPU'}, up to ${retryState.maxAttempts} tries, about every ${Math.round(retryState.baseMs / 1000)}s`);
   }
 
@@ -2673,7 +2673,7 @@
     retryState.active = false;
     saveRetryState();
     applyTabTitle();
-    console.info('[colab-gpu] polite retry stopped:', reason);
+    console.info('[yotsubagpu] polite retry stopped:', reason);
     showToast(`GPU retry off: ${reason}`);
     if (notifyDiscord) {
       notify('⏹️ GPU retry stopped', {
@@ -2695,7 +2695,7 @@
     if (!retryState.active) return;
     retryState.nextAt = Math.max(retryState.nextAt, Date.now() + USER_INTERVENE_BACKOFF_MS);
     saveRetryState();
-    console.info(`[colab-gpu] deferred retry (${reason}) after user interaction`);
+    console.info(`[yotsubagpu] deferred retry (${reason}) after user interaction`);
   }
 
   // Settings chosen in the retry menu; a running hunt picks them up on its next try.
@@ -2755,13 +2755,13 @@
           retryState.disconnectFailures = 0;
           retryState.nextAt = Date.now() + 8000;
           saveRetryState();
-          console.info(`[colab-gpu] disconnect stuck twice (${res.reason}) -> reloading tab to recover (${retryState.attempts}/${retryState.maxAttempts})`);
+          console.info(`[yotsubagpu] disconnect stuck twice (${res.reason}) -> reloading tab to recover (${retryState.attempts}/${retryState.maxAttempts})`);
           location.reload();
           return;
         }
         retryState.nextAt = Date.now() + nextRetryDelayMs();
         saveRetryState();
-        console.warn(`[colab-gpu] disconnect attempt failed (${res.reason}); will retry (${retryState.attempts}/${retryState.maxAttempts})`);
+        console.warn(`[yotsubagpu] disconnect attempt failed (${res.reason}); will retry (${retryState.attempts}/${retryState.maxAttempts})`);
         return;
       }
       retryState.disconnectFailures = 0;
@@ -2775,7 +2775,7 @@
         retryState.attempts += 1;
         retryState.nextAt = Date.now() + nextRetryDelayMs();
         saveRetryState();
-        console.info(`[colab-gpu] polite retry attempt ${retryState.attempts}/${retryState.maxAttempts} (reconnect)`);
+        console.info(`[yotsubagpu] polite retry attempt ${retryState.attempts}/${retryState.maxAttempts} (reconnect)`);
         btn.click();
       }
     } finally {
@@ -2795,7 +2795,7 @@
       }
       retryState.nextAt = Date.now() + 10000;
       saveRetryState();
-      console.warn('[colab-gpu] runtime menu trigger not found yet; deferring switch');
+      console.warn('[yotsubagpu] runtime menu trigger not found yet; deferring switch');
       return;
     }
     retryState.busy = true;
@@ -2873,7 +2873,7 @@
         if (cancelBtn) cancelBtn.click();
         if (finalCheck.totalOptions === 0) {
           // Dialog never rendered accelerator options (animation/loading/DOM glitch) — retry instead of falsely stopping.
-          console.warn('[colab-gpu] Change runtime type rendered 0 accelerator options; deferring switch');
+          console.warn('[yotsubagpu] Change runtime type rendered 0 accelerator options; deferring switch');
           retryState.attempts += 1;
           retryState.nextAt = Date.now() + nextRetryDelayMs();
           saveRetryState();
@@ -2981,7 +2981,7 @@
       retryState.attempts += 1;
       retryState.nextAt = Date.now() + nextRetryDelayMs();
       saveRetryState();
-      console.info(`[colab-gpu] switched runtime -> ${opt.gpu} (High-RAM=${cfg.wantHighRam}), polite retry ${retryState.attempts}/${retryState.maxAttempts}`);
+      console.info(`[yotsubagpu] switched runtime -> ${opt.gpu} (High-RAM=${cfg.wantHighRam}), polite retry ${retryState.attempts}/${retryState.maxAttempts}`);
 
       const ready = await waitForConnectOrAutoStart(8000);
       if (ready && ready.btn && retryState.active && !isConnectingUi() && !checkPresent() && !detectLimitDialog()) {
@@ -2998,7 +2998,7 @@
           retryState.attempts += 1;
           retryState.nextAt = Date.now() + nextRetryDelayMs();
           saveRetryState();
-          console.info(`[colab-gpu] polite retry attempt ${retryState.attempts}/${retryState.maxAttempts} (connect)`);
+          console.info(`[yotsubagpu] polite retry attempt ${retryState.attempts}/${retryState.maxAttempts} (connect)`);
           ready.btn.click();
         }
       }
@@ -3024,7 +3024,7 @@
       retryState.attempts += 1;
       retryState.nextAt = Date.now() + 8000;
       saveRetryState();
-      console.info(`[colab-gpu] stuck on Connecting -> reloading tab to recover (${retryState.attempts}/${retryState.maxAttempts})`);
+      console.info(`[yotsubagpu] stuck on Connecting -> reloading tab to recover (${retryState.attempts}/${retryState.maxAttempts})`);
       location.reload();
     };
 
@@ -3091,7 +3091,7 @@
         retryState.attempts += 1;
         retryState.nextAt = Date.now() + nextRetryDelayMs();
         saveRetryState();
-        console.info(`[colab-gpu] unstuck Connecting -> polite retry ${retryState.attempts}/${retryState.maxAttempts}`);
+        console.info(`[yotsubagpu] unstuck Connecting -> polite retry ${retryState.attempts}/${retryState.maxAttempts}`);
         btn.click();
       } else {
         reloadToRecover();
@@ -3194,7 +3194,7 @@
       retryState.attempts += 1;
       retryState.nextAt = now + nextRetryDelayMs();
       saveRetryState();
-      console.info(`[colab-gpu] polite retry attempt ${retryState.attempts}/${retryState.maxAttempts} (connect)`);
+      console.info(`[yotsubagpu] polite retry attempt ${retryState.attempts}/${retryState.maxAttempts} (connect)`);
       btn.click();
     } else if (!dom.isGpu) {
       retryState.verifiedDisconnectedTarget = false;
@@ -3342,7 +3342,7 @@
     lastHumanActivityAt = now;
     if (isDiscreteInput) lastHumanInputAt = now;
     if (idleSince > 0) {
-      if (idleWarned) console.info('[colab-gpu] idle auto-disconnect cancelled by user activity');
+      if (idleWarned) console.info('[yotsubagpu] idle auto-disconnect cancelled by user activity');
       resetIdleTracking();
     }
   }
@@ -3564,7 +3564,7 @@
       updateTabTitle(dom, now, connectingUi, isUserRecentlyActive(now) || scan.otherDialogOpen);
       titleUpdated = true;
     } catch (err) {
-      console.warn('[colab-gpu] tick error:', err);
+      console.warn('[yotsubagpu] tick error:', err);
     } finally {
       if (!titleUpdated) {
         ensureTitleObserver();

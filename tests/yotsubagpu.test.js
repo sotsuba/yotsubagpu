@@ -6,7 +6,7 @@ const vm = require('vm');
 const assert = require('assert');
 const { test } = require('node:test');
 
-const SCRIPT_PATH = path.join(__dirname, '..', 'colab-gpu.user.js');
+const SCRIPT_PATH = path.join(__dirname, '..', 'yotsubagpu.user.js');
 const CODE = fs.readFileSync(SCRIPT_PATH, 'utf8');
 
 function makeEl(tag, opts = {}) {
